@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>수면 박탈과 인지 간섭 저항력 실험</title>
+    <style>
+        /* 기본 스타일 (이전과 동일) */
+        body { font-family: 'Malgun Gothic', sans-serif; text-align: center; background-color: #f0f0f0; padding: 15px; color: #333; margin: 0; word-break: keep-all; }
+        .container { max-width: 600px; margin: 0 auto; background: white; padding: 25px 20px; border-radius: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        h1 { color: #333; margin-bottom: 25px; font-size: 24px; line-height: 1.3; }
+        .input-group { margin: 15px 0; text-align: left; }
+        label { font-weight: bold; display: block; margin-bottom: 8px; font-size: 15px; }
+        input, select { padding: 12px; font-size: 16px; width: 100%; border: 2px solid #ddd; border-radius: 5px; box-sizing: border-box; }
+        button.main-btn { background-color: #4CAF50; color: white; border: none; cursor: pointer; border-radius: 5px; padding: 15px; font-size: 18px; width: 100%; margin-top: 20px; font-weight: bold; box-shadow: 0 4px 0 #3e8e41; transition: transform 0.1s; }
+        button.main-btn:active { transform: translateY(4px); box-shadow: none; }
+        .hidden { display: none; }
+        #game-header { display: flex; justify-content: space-between; margin-bottom: 20px; font-size: 18px; font-weight: bold; color: #555; border-bottom: 2px solid #eee; padding-bottom: 10px; }
+        #timer { color: #d32f2f; min-width: 70px; text-align: right; }
+        #word-display { font-size: 70px; font-weight: 900; margin: 30px 0; height: 90px; line-height: 90px; }
+        .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .color-btn { height: 80px; border: none; border-radius: 15px; cursor: pointer; box-shadow: 0 4px 0 rgba(0,0,0,0.2); transition: transform 0.1s; }
+        .color-btn:active { transform: translateY(4px); box-shadow: none; }
+        .analysis-box { margin-top: 20px; padding: 20px; border-radius: 10px; text-align: center; border: 3px solid #ddd; background: #fafafa; }
+        .level-title { font-size: 22px; font-weight: 900; display: block; margin-bottom: 10px; }
+        .level-desc { font-size: 16px; font-weight: bold; line-height: 1.5; color: #555; }
+        .level-good { border-color: #4CAF50; background-color: #e8f5e9; color: #2e7d32; }
+        .level-mid { border-color: #ff9800; background-color: #fff3e0; color: #ef6c00; }
+        .level-bad { border-color: #f44336; background-color: #ffebee; color: #c62828; }
+        .info-box { background-color: #e3f2fd; border: 2px solid #2196f3; color: #0d47a1; padding: 15px; border-radius: 8px; text-align: left; margin-top: 15px; font-size: 14px; }
+        .reward-box { background-color: #fff3e0; border: 3px solid #ff9800; padding: 20px; border-radius: 15px; margin-top: 25px; animation: pulse 2s infinite; }
+        @keyframes pulse { 0% {box-shadow: 0 0 0 0 rgba(255, 152, 0, 0.4);} 70% {box-shadow: 0 0 0 10px rgba(255, 152, 0, 0);} 100% {box-shadow: 0 0 0 0 rgba(255, 152, 0, 0);} }
+        hr { border: 0; border-top: 2px solid #eee; margin: 15px 0; }
+        #feedback-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; display: none; flex-direction: column; justify-content: center; align-items: center; background: rgba(255,255,255,0.95); z-index: 100; }
+        .feedback-text { font-size: 40px; font-weight: 900; margin-bottom: 20px; }
+        .text-correct { color: #008000; }
+        .text-wrong { color: #ff0000; }
+        .retry-msg { font-size: 20px; font-weight: bold; color: #555; background: #eee; padding: 15px; border-radius: 10px; width: 80%; }
+        @media (max-width: 400px) { h1 { font-size: 22px; } #word-display { font-size: 55px; } .color-btn { height: 70px; } }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    
+    <!-- 1. 설문 단계 -->
+    <div id="step-survey">
+        <h1>😴 수면 박탈과<br>인지능력 실험</h1>
+        <div class="input-group"><label>이름 (본명)</label><input type="text" id="name" placeholder="예: 홍길동"></div>
+        <div class="input-group"><label>오늘 수면 시간 (30분 단위)</label><select id="sleep-amount"><option value="">선택해주세요</option></select></div>
+        <div class="input-group"><label>오늘 기상 시각 (오전 9시까지)</label><select id="wake-time"><option value="">선택해주세요</option><option value="night_all">😱 밤샘 (잠을 안 잠)</option></select></div>
+        <div class="input-group"><label>오늘 카페인 섭취 여부</label><select id="caffeine"><option value="">선택해주세요</option><option value="X">섭취 안 함</option><option value="O">섭취함 (커피, 에너지음료 등)</option></select></div>
+        <button class="main-btn" onclick="processSurvey()">입력 완료</button>
+    </div>
+
+    <!-- 2. 설명 단계 -->
+    <div id="step-instruction" class="hidden">
+        <h1>🧠 스트룹 테스트 설명</h1>
+        <div style="font-size: 17px; line-height: 1.6; color: #333; margin-bottom: 25px;">
+            화면에 단어가 나타납니다.<br><br>
+            글자의 색깔은 <strong>무시하고</strong><br>
+            <strong style="color:red; font-size: 20px; background-color:#fff0f0; padding:2px 5px; border-radius:4px;">'글자의 내용(뜻)'</strong>에 해당하는<br>
+            <strong>색깔 블록</strong>을 눌러주세요!
+        </div>
+        <div style="background: #f9f9f9; border: 2px solid #ddd; padding: 15px; border-radius: 10px; margin-bottom: 20px;">
+            <p style="font-size: 18px; font-weight: bold;">[ 예시 ]</p>
+            <p style="font-size: 36px; font-weight: 900; color: blue; margin: 5px 0;">빨강</p>
+            <p style="font-size: 16px;">색깔은 파랑이지만,<br>글자가 <strong>'빨강'</strong>이므로</p>
+            <button class="color-btn" style="background-color:red; width: 100px; height: 60px; pointer-events: none; margin-top:5px; box-shadow:none;"></button>
+            <p style="font-size: 16px; margin-top: 10px;">이렇게 생긴 <strong>빨간색 블록</strong>을 누르세요!</p>
+            <p style="font-size: 13px; color:#d32f2f; margin-top:5px;">(★주의: 블록 위치가 매번 바뀝니다!)</p>
+        </div>
+        <button class="main-btn" onclick="startTutorial()">연습 시작하기 (2회)</button>
+    </div>
+
+    <!-- 3. 게임 단계 -->
+    <div id="step-game" class="hidden">
+        <div id="game-header"><span id="progress-text">연습 1 / 2</span><span id="timer">0.00s</span></div>
+        <div id="word-display">준비...</div>
+        <div id="btn-container" class="btn-grid"></div>
+    </div>
+
+    <!-- 4. 결과 단계 -->
+    <div id="step-result" class="hidden">
+        <h1>📊 실험 결과</h1>
+        <div style="text-align:left; background:#fff; padding:15px; border:2px solid #ddd; border-radius:10px;">
+            <p><strong>이름:</strong> <span id="res-name"></span></p>
+            <p><strong>수면:</strong> <span id="res-sleep"></span></p>
+            <p><strong>설문 시각:</strong> <span id="res-time"></span></p>
+            <p><strong>깨어있는 시간:</strong> <span id="res-awake"></span> 시간</p>
+            <hr>
+            <p>① 일치 (쉬움): <span id="res-con"></span> ms <span style="font-size:12px; color:#888;">(IES 보정)</span></p>
+            <p>② 불일치 (어려움): <span id="res-incon"></span> ms <span style="font-size:12px; color:#888;">(IES 보정)</span></p>
+            <p>③ 오답 수: <span id="res-err"></span> 개</p>
+            <hr>
+            <p style="font-size:20px; color:red; font-weight:bold;">★ 간섭 비용: <span id="res-cost"></span> ms</p>
+        </div>
+
+        <div id="analysis-result" class="analysis-box hidden"></div>
+
+        <div class="info-box">
+            <span style="font-weight:900;">💡 간섭 비용이란?</span><br>
+            방해 정보를 무시하는 데 걸린 시간입니다.<br>
+            ※ <strong>IES(역효율 점수) 공식</strong>을 적용하여, 오답이 많을수록(정확도가 낮을수록) 결과 시간이 급격히 늘어나도록 <strong>과학적으로 보정</strong>되었습니다.
+        </div>
+
+        <div class="reward-box">
+            <div style="color:#e65100; font-size:20px; font-weight:bold; margin-bottom:10px;">🍪 상품 수령 확인 🍪</div>
+            <div style="color:#333; font-size:16px; font-weight:bold; line-height:1.5;">지금 이 페이지에서 나가지 말고<br>이 화면을 그대로 진행자에게<br>보여주고 상품을 수령하세요!</div>
+        </div>
+
+        <div id="loading" class="hidden" style="color:blue; margin-top:15px; font-weight:bold;">데이터 전송 중...</div>
+        <p id="send-success" class="hidden" style="color:green; font-weight:bold; margin-top:10px;">✅ 데이터 전송 완료!</p>
+        <p id="send-fail" class="hidden" style="color:red; font-weight:bold; margin-top:10px;">❌ 전송 실패 (화면 캡처 필수)</p>
+    </div>
+
+    <!-- 피드백 오버레이 -->
+    <div id="feedback-overlay">
+        <div id="feedback-msg" class="feedback-text"></div>
+        <div id="feedback-rule" class="retry-msg hidden">
+            글자를 읽지 말고<br><span style="color:red; font-size:1.2em;">글자의 내용(뜻)</span>에 해당하는<br>색깔 블록을 누르세요!<br><br>(다시 시도하세요)
+        </div>
+    </div>
+</div>
+
+<script>
+    // ★★★★★ 구글 앱스 스크립트 URL 입력 ★★★★★
+    const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyCaUSNX9ZinvAAD3g1nz8HgZUxGen67itgfrT375GqlMSIMSOTDqGUnXTtgqUCb5Y0/exec"; 
+    // ★★★★★★★★★★★★★★★★★★★★★★★★★★★★★
+
+    let userData = {};
+    let isTutorial = false;
+    let trialCount = 0;
+    let maxTrials = 0;
+    let trialsData = [];
+    let currentQuestion = {};
+    let startTime = 0;
+    let timerInterval = null;
+
+    const colors = ['red', 'blue', 'green', 'orange'];
+    const colorNames = {'red': '빨강', 'blue': '파랑', 'green': '초록', 'orange': '주황'};
+    const colorHex = {'red': '#ff0000', 'blue': '#0000ff', 'green': '#008000', 'orange': '#ffa500'};
+
+    window.onload = function() {
+        const sleepSelect = document.getElementById('sleep-amount');
+        for(let i=0; i<=24; i++) {
+            let val = (i * 0.5);
+            let opt = document.createElement('option');
+            opt.value = val;
+            opt.text = val + " 시간";
+            sleepSelect.appendChild(opt);
+        }
+        const wakeSelect = document.getElementById('wake-time');
+        for(let h=4; h<=9; h++) {
+            for(let m=0; m<60; m+=30) {
+                let hh = h.toString().padStart(2, '0');
+                let mm = m.toString().padStart(2, '0');
+                let timeStr = hh + ":" + mm;
+                let opt = document.createElement('option');
+                opt.value = timeStr;
+                opt.text = "오전 " + timeStr;
+                wakeSelect.appendChild(opt);
+            }
+        }
+    };
+
+    function processSurvey() {
+        const name = document.getElementById('name').value;
+        const sleep = document.getElementById('sleep-amount').value;
+        const wakeTime = document.getElementById('wake-time').value;
+        const caffeine = document.getElementById('caffeine').value;
+        if(!name || !sleep || !wakeTime || !caffeine) { alert("모든 항목을 선택해주세요!"); return; }
+
+        let now = new Date();
+        let h = now.getHours();
+        let m = now.getMinutes();
+        
+        // 시간 보정 (30분 단위)
+        if (m < 15) { m = 0; }
+        else if (m < 45) { m = 30; }
+        else { m = 0; h += 1; }
+
+        let surveyTimeStr = h.toString().padStart(2,'0') + ":" + m.toString().padStart(2,'0');
+        let diffHours = 0;
+        if (wakeTime === "night_all") { diffHours = "밤샘"; } 
+        else {
+            let wakeParts = wakeTime.split(':');
+            let wakeDate = new Date();
+            wakeDate.setHours(parseInt(wakeParts[0]), parseInt(wakeParts[1]), 0);
+            let adjustedNow = new Date();
+            adjustedNow.setHours(h, m, 0);
+            if(wakeDate > adjustedNow) wakeDate.setDate(wakeDate.getDate() - 1);
+            let diffMins = (adjustedNow - wakeDate) / 1000 / 60;
+            diffHours = (diffMins / 60).toFixed(1);
+        }
+
+        userData = { name, sleep, wakeTime, caffeine, surveyTime: surveyTimeStr, timeDiff: diffHours };
+        document.getElementById('step-survey').classList.add('hidden');
+        document.getElementById('step-instruction').classList.remove('hidden');
+        window.scrollTo(0, 0);
+    }
+
+    function startTutorial() {
+        isTutorial = true; trialCount = 0; maxTrials = 2; trialsData = [];
+        document.getElementById('step-instruction').classList.add('hidden');
+        document.getElementById('step-game').classList.remove('hidden');
+        window.scrollTo(0, 0);
+        nextTrial();
+    }
+
+    function startGame() {
+        isTutorial = false; trialCount = 0; maxTrials = 20; trialsData = [];
+        alert("연습 끝! 이제 본 게임(20문제)을 시작합니다. 집중하세요!");
+        nextTrial();
+    }
+
+    function nextTrial() {
+        if (trialCount >= maxTrials) {
+            if (isTutorial) startGame(); else finishExperiment();
+            return;
+        }
+
+        document.getElementById('progress-text').innerText = (isTutorial ? "연습 " : "본게임 ") + (trialCount + 1) + " / " + maxTrials;
+
+        const isCongruent = Math.random() > 0.5;
+        const textKey = colors[Math.floor(Math.random() * 4)];
+        let inkKey;
+        if (isCongruent) inkKey = textKey;
+        else { do { inkKey = colors[Math.floor(Math.random() * 4)]; } while (inkKey === textKey); }
+
+        currentQuestion = {
+            text: colorNames[textKey], ink: colorHex[inkKey], answer: textKey, type: isCongruent ? '일치' : '불일치'
+        };
+
+        const display = document.getElementById('word-display');
+        display.innerText = currentQuestion.text;
+        display.style.color = currentQuestion.ink;
+
+        renderButtons(); 
+        startTimer();
+    }
+
+    function renderButtons() {
+        const container = document.getElementById('btn-container');
+        container.innerHTML = '';
+        let shuffledColors = [...colors];
+        for (let i = shuffledColors.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [shuffledColors[i], shuffledColors[j]] = [shuffledColors[j], shuffledColors[i]];
+        }
+        shuffledColors.forEach(key => {
+            const btn = document.createElement('button');
+            btn.className = 'color-btn';
+            btn.style.backgroundColor = colorHex[key];
+            btn.onclick = () => handleInput(key);
+            container.appendChild(btn);
+        });
+    }
+
+    function startTimer() {
+        startTime = performance.now();
+        const timerElem = document.getElementById('timer');
+        clearInterval(timerInterval);
+        timerInterval = setInterval(() => {
+            timerElem.innerText = ((performance.now() - startTime) / 1000).toFixed(2) + "s";
+        }, 50);
+    }
+
+    function handleInput(selectedKey) {
+        clearInterval(timerInterval);
+        const reactionTime = performance.now() - startTime;
+        const isCorrect = (selectedKey === currentQuestion.answer);
+
+        if (!isTutorial) {
+            // 본게임: 무조건 기록하고 넘어감
+            trialsData.push({ type: currentQuestion.type, time: reactionTime, correct: isCorrect });
+            trialCount++;
+            nextTrial(); 
+        } else {
+            // 연습게임: 틀리면 반복
+            if (isCorrect) {
+                showFeedback(true);
+                trialCount++;
+                setTimeout(() => { document.getElementById('feedback-overlay').style.display = 'none'; nextTrial(); }, 500);
+            } else {
+                showFeedback(false);
+                setTimeout(() => { document.getElementById('feedback-overlay').style.display = 'none'; }, 2000);
+            }
+        }
+    }
+
+    function showFeedback(isCorrect) {
+        const overlay = document.getElementById('feedback-overlay');
+        const msg = document.getElementById('feedback-msg');
+        const rule = document.getElementById('feedback-rule');
+        overlay.style.display = 'flex';
+        
+        if (isCorrect) {
+            msg.className = "feedback-text text-correct"; msg.innerText = "맞아요!"; rule.classList.add('hidden');
+        } else {
+            msg.className = "feedback-text text-wrong"; msg.innerText = "틀렸어요!"; rule.classList.remove('hidden');
+        }
+    }
+
+    function finishExperiment() {
+        document.getElementById('step-game').classList.add('hidden');
+        document.getElementById('step-result').classList.remove('hidden');
+        window.scrollTo(0, 0);
+
+        // ★★★ IES (Inverse Efficiency Score) 계산 ★★★
+        // 공식: 평균 반응 시간 / 정확도 (Accuracy)
+
+        // 1. 일치(쉬움) 통계
+        let conTrials = trialsData.filter(t => t.type === '일치');
+        let conCorrect = conTrials.filter(t => t.correct);
+        let conSum = conCorrect.reduce((a,b) => a + b.time, 0);
+        let conMeanRT = conCorrect.length ? (conSum / conCorrect.length) : 0; // 정답인 것들의 평균 시간
+        let conAcc = conCorrect.length / conTrials.length; // 정확도 (0.0 ~ 1.0)
+        let iesCon = (conAcc > 0) ? (conMeanRT / conAcc) : 3000; // 정확도 0이면 페널티 최대값
+
+        // 2. 불일치(어려움) 통계
+        let incTrials = trialsData.filter(t => t.type === '불일치');
+        let incCorrect = incTrials.filter(t => t.correct);
+        let incSum = incCorrect.reduce((a,b) => a + b.time, 0);
+        let incMeanRT = incCorrect.length ? (incSum / incCorrect.length) : 0;
+        let incAcc = incCorrect.length / incTrials.length;
+        let iesIncon = (incAcc > 0) ? (incMeanRT / incAcc) : 3000;
+
+        // 3. 최종 결과
+        const totalErrors = trialsData.filter(t => !t.correct).length;
+        const interference = (iesIncon - iesCon).toFixed(2);
+
+        document.getElementById('res-name').innerText = userData.name;
+        document.getElementById('res-sleep').innerText = userData.sleep + "시간";
+        document.getElementById('res-time').innerText = userData.surveyTime;
+        document.getElementById('res-awake').innerText = userData.timeDiff;
+        
+        document.getElementById('res-con').innerText = iesCon.toFixed(2);
+        document.getElementById('res-incon').innerText = iesIncon.toFixed(2);
+        document.getElementById('res-err').innerText = totalErrors;
+        document.getElementById('res-cost').innerText = interference;
+
+        const analysisBox = document.getElementById('analysis-result');
+        analysisBox.classList.remove('hidden');
+        
+        let title = ""; let desc = ""; let cssClass = "";
+        // IES 적용으로 수치가 커질 수 있어 기준 조정
+        if (interference <= 200) {
+            title = "🏆 Excellent! 전두엽 풀가동!";
+            desc = "당신의 전두엽은 매우 깨끗하고 활성화되어 있습니다.<br>정확도와 속도 모두 완벽하군요!";
+            cssClass = "level-good";
+        } else if (interference <= 500) {
+            title = "😐 Normal. 평균적인 상태";
+            desc = "전두엽 기능이 정상 범위입니다.<br>적당한 간섭 비용이 발생했습니다.";
+            cssClass = "level-mid";
+        } else {
+            title = "⚠️ Warning. 노폐물 축적 의심!";
+            desc = "낮은 정확도 또는 느린 반응으로 인해 간섭 비용이 높습니다.<br>피로 누적이나 집중력 저하가 의심됩니다.";
+            cssClass = "level-bad";
+        }
+        analysisBox.innerHTML = `<span class="level-title">${title}</span><span class="level-desc">${desc}</span>`;
+        analysisBox.className = "analysis-box " + cssClass;
+
+        sendToGoogle(iesCon.toFixed(2), iesIncon.toFixed(2), totalErrors, interference);
+    }
+
+    function sendToGoogle(avgCon, avgIncon, totalErrors, interference) {
+        if (!GOOGLE_SCRIPT_URL || GOOGLE_SCRIPT_URL.length < 10) return;
+        document.getElementById('loading').classList.remove('hidden');
+        
+        const payload = {
+            name: userData.name, sleep: userData.sleep, wakeUpTime: userData.wakeTime,
+            surveyTime: userData.surveyTime, timeDiff: userData.timeDiff, caffeine: userData.caffeine,
+            avgCon: avgCon, avgIncon: avgIncon, totalErrors: totalErrors, interference: interference
+        };
+
+        fetch(GOOGLE_SCRIPT_URL, {
+            method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain" },
+            body: JSON.stringify(payload)
+        })
+        .then(() => {
+            document.getElementById('loading').classList.add('hidden');
+            document.getElementById('send-success').classList.remove('hidden');
+        })
+        .catch(err => {
+            document.getElementById('loading').classList.add('hidden');
+            document.getElementById('send-fail').classList.remove('hidden');
+        });
+    }
+</script>
+
+</body>
+</html>
